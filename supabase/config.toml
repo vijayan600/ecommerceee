@@ -1,0 +1,4 @@
+[functions.suguna-pay]
+# Customer tokens are verified with Supabase Auth in the function.
+# Razorpay callbacks use a signature over the original request body.
+verify_jwt = false

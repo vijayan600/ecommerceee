@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5faf9"><title>Suguna · Wet Grinder & Home Appliances, Erode</title>
+
+<link rel="preload" href="assets/r0.webp" as="image">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+<button id="home" class="brand" aria-label="Suguna home">
+<svg viewBox="-26 -26 52 52" width="49" height="49" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.45">
+<defs><path id="leaf" d="M0-24Q13-12 0-5Q-13-12 0-24Z"/></defs>
+<use href="#leaf"/><use href="#leaf" transform="rotate(45)"/><use href="#leaf" transform="rotate(90)"/><use href="#leaf" transform="rotate(135)"/><use href="#leaf" transform="rotate(180)"/><use href="#leaf" transform="rotate(225)"/><use href="#leaf" transform="rotate(270)"/><use href="#leaf" transform="rotate(315)"/><circle r="2.4" fill="currentColor" stroke="none"/>
+</svg><span>Suguna<small>Home Appliances</small></span></button>
+<nav aria-label="Shopping mode">
+<button id="three" aria-pressed="true"><i data-icon="cube"></i>3D</button>
+<button id="two" aria-pressed="false"><i data-icon="grid"></i>2D</button>
+</nav>
+<div class="actions">
+<button id="search" aria-label="Search products"><i data-icon="search"></i></button>
+<button id="saved" aria-label="Wishlist"><i data-icon="heart"></i></button>
+<button id="account" aria-label="My account"><i data-icon="user"></i></button>
+<button id="cart" aria-label="Shopping cart"><i data-icon="bag"></i><span>Cart</span><b id="count">0</b></button>
+</div>
+</header>
+<main id="tour" aria-label="Interactive store tour">
+<canvas id="room" aria-label="3D showroom. Drag to look around, click to inspect, scroll to walk the aisle or use WASD to move freely."></canvas>
+<div class="shade"></div>
+<button id="objectHint" hidden>Pick up in 3D <i data-icon="cube"></i></button>
+<span id="hoverName" hidden></span>
+<div id="directions" hidden>
+<button data-side="-1"><i data-icon="left"></i><span><small>Turn left</small>Walk around</span></button>
+<button data-side="1"><span><small>Across the counter</small>Large appliances</span><i data-icon="right"></i></button>
+</div>
+<div id="entryViews" hidden><button data-side="-1" class="glass"><i data-icon="left"></i>Front display</button><button data-side="1" class="glass">Fan rack<i data-icon="right"></i></button></div>
+<div id="shelfBar" hidden><button id="back"><i data-icon="pin"></i>Counter</button><div id="rows"></div></div>
+<div id="lookPad" role="group" aria-label="Look around" hidden>
+<button id="lookLeft" aria-label="Look left" title="Look left"><i data-icon="left"></i></button>
+<button id="faceAhead" aria-label="Face forward" title="Face forward (R)"><svg id="headingNeedle" aria-hidden="true" viewBox="0 0 20 20"><path d="M10 1 18 18 10 14 2 18Z"/></svg><span>Forward</span></button>
+<button id="lookRight" aria-label="Look right" title="Look right"><i data-icon="right"></i></button>
+</div>
+<button id="walkPad" hidden aria-label="Drag to walk in any direction" title="Drag to walk">
+<svg viewBox="0 0 90 90" stroke="#fff" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="m40 15 5-5 5 5m-10 60 5 5 5-5M15 40l-5 5 5 5m60-10 5 5-5 5"/></svg><span id="stickKnob"></span></button>
+<div id="walkTip" hidden><span class="desktop">Drag to look around · WASD to walk · Click to inspect</span><span class="touch">Swipe up or down to walk<br>Drag sideways to turn · Tap to inspect</span></div>
+<div id="hud">
+<div id="place"><a href="https://maps.app.goo.gl/bCX3fm2orf9aJCkM8?g_st=ac" target="_blank" rel="noopener noreferrer" title="Open shop location in Google Maps"><i data-icon="pin"></i>Erode, Tamil Nadu</a><h1 id="scene" aria-live="polite">Store Entrance</h1></div>
+<div id="move"></div>
+<div class="tools"><button id="map"><i data-icon="map"></i><span>Store map</span></button><button id="full" aria-label="Full screen"><i data-icon="full"></i></button></div>
+</div>
+</main>
+<main id="shop" hidden>
+<div class="heading"><div><small>Suguna · Erode</small><h1>All products</h1></div><label class="field"><i data-icon="search"></i><input id="query" type="search" placeholder="Search products" aria-label="Search catalog"></label></div>
+<div class="filters"><div id="categories"></div><select id="sort" aria-label="Sort products"><option value="">Featured</option><option value="up">Price · Low to high</option><option value="down">Price · High to low</option><option value="az">Name · A to Z</option></select></div>
+<p id="results"></p><div id="grid"></div>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle"></dialog>
+<div id="toast" role="status"></div>
+<div id="intro" aria-hidden="true"></div>
+<script src="three.js"></script><script src="catalog.js"></script><script src="app.js"></script><script src="models.js"></script><script src="showroom.js"></script><script src="inspect.js"></script><script src="commerce.js"></script><script src="store.js"></script>
+</body></html>
