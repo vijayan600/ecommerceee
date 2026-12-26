@@ -532,3 +532,4 @@ header .actions .marked:after{border-color:#082f37;background:var(--mint)}
  #imageCaption{bottom:7px;font-size:12px}
 }
 @media(max-width:355px){#display3d #modelTool i{display:none}}
+.delivery select{width:100%;padding:13px;border:1px solid #bfd4cf;border-radius:10px;background:white;color:#133b38;font:inherit}.delivery #deliveryNote{margin:0;background:#e6f6f1;color:#0b5952;padding:12px;border-radius:12px;font-size:14px;line-height:1.45}.delivery input{min-width:0}.delivery label{display:grid;gap:6px}.orderRow{white-space:pre-line}

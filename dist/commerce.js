@@ -84,6 +84,7 @@ const commerce=(()=>{
        if(start){
          if(!form.reportValidity())return;
          email=$('email').value.trim().toLowerCase();
+         if(email==='suguna@admin.com'){location.href='/admin.html';return}
          recovering=false
        }
        const value=$('pass')?.value,code=$('otp')?.value;
@@ -152,7 +153,7 @@ const commerce=(()=>{
  function localStorageAvailable(){try{return !!localStorage.getItem('suguna-session')}catch{return false}}
  function cartView(notice=''){
    const list=Object.keys(cart).map(item),total=list.reduce((sum,p)=>sum+cart[p.id]*p.price,0);
-   show('cart','Your cart',list.length?'<p class="note" id="syncMsg">'+(notice||'Store pickup · Erode')+'</p>'+list.map(p=>listLine(p,'cart')).join('')+'<div class="summary totals"><b>Subtotal</b><b>'+money(total)+'</b></div><button class="wide primary" id="checkout">Checkout '+icon('right')+'</button><button class="wide secondary" id="continue">Continue shopping</button>':empty('bag','Your cart is empty','Choose items from the showroom or catalog.'));
+   show('cart','Your cart',list.length?'<p class="note" id="syncMsg">'+(notice||'Free delivery in Erode district')+'</p>'+list.map(p=>listLine(p,'cart')).join('')+'<div class="summary totals"><b>Subtotal</b><b>'+money(total)+'</b></div><button class="wide primary" id="checkout">Checkout '+icon('right')+'</button><button class="wide secondary" id="continue">Continue shopping</button>':empty('bag','Your cart is empty','Choose items from the showroom or catalog.'));
    if(list.length){$('continue').onclick=()=>panel.close();$('checkout').onclick=()=>review({...cart},true)}
  }
  function action(p,n,buy){
@@ -167,19 +168,39 @@ const commerce=(()=>{
    if(error){let reason;try{reason=(await error.context.json()).error}catch{}throw new Error(reason||'Payment service unavailable. Check your orders before retrying.')}
    return data
  }
- async function review(items,fromCart){
+ async function review(items,fromCart,saved){
    const list=Object.keys(items).map(item),total=list.reduce((sum,p)=>sum+items[p.id]*p.price,0);
    if(!total)return cartView();
-   show('checkout','Review order','<small class="category">Store pickup</small><h3>Suguna, Erode</h3>'+list.map(p=>'<div class="line"><img alt="" src="'+p.src+'"><span class="info">'+items[p.id]+' × '+p.name+'</span><b>'+money(items[p.id]*p.price)+'</b></div>').join('')+'<div class="summary totals"><b>Total</b><b>'+money(total)+'</b></div><div class="signForm"><label>Pickup mobile number<div class="dial"><b>+91</b><input id="pickup" type="tel" autocomplete="tel-national" inputmode="tel" required maxlength="17" placeholder="10-digit number"></div></label></div><p class="note">For pickup coordination only. No SMS code required.</p><p id="payNote" class="note" role="status">Checking payment availability…</p><button id="pay" class="wide primary" disabled>Pay with Razorpay</button><button id="edit" class="wide secondary">'+(fromCart?'Edit cart':'Back to product')+'</button>');
+   show('checkout','Review order','<small class="category">Home delivery</small><h3>Order summary</h3>'+list.map(p=>'<div class="line"><img alt="" src="'+p.src+'"><span class="info">'+items[p.id]+' × '+p.name+'</span><b>'+money(items[p.id]*p.price)+'</b></div>').join('')+'<div class="summary totals"><b>Pay now</b><b>'+money(total)+'</b></div><form id="deliveryForm" class="signForm delivery"><label>Full name<input required name="name" minlength="2" maxlength="80" autocomplete="name"></label><label>Mobile number<div class="dial"><b>+91</b><input id="pickup" type="tel" autocomplete="tel-national" inputmode="tel" required maxlength="17" placeholder="10-digit number"></div></label><label>PIN code<input name="pin" id="pin" autocomplete="postal-code" required maxlength="6" pattern="[1-9][0-9]{5}" inputmode="numeric" placeholder="6-digit PIN"></label><label>District &amp; state<select name="area" id="area" required><option value="">Enter PIN first</option></select></label><p id="deliveryNote" role="status">Free in Erode district. Elsewhere, courier charges are separate and confirmed before dispatch.</p><label>House number, building &amp; street<input name="street" required minlength="5" maxlength="180" autocomplete="address-line1"></label><label>Area or village<input name="locality" required minlength="2" maxlength="100" autocomplete="address-line2"></label><label>Town or city<input name="city" required minlength="2" maxlength="80" autocomplete="address-level2"></label></form><p id="payNote" class="note" role="status">Checking payment availability…</p><button id="pay" class="wide primary" disabled>Pay with Razorpay</button><button id="edit" class="wide secondary">'+(fromCart?'Edit cart':'Back to product')+'</button>');
    const button=$('pay'),note=$('payNote');
    $('edit').onclick=()=>fromCart?cartView():showProduct(list[0],items[list[0].id]);
    try{
     const config=await api({action:'status'});
-    if(!config.ready){note.textContent='Online payments are not enabled yet. No payment has been taken.';return}
-    note.textContent=config.test?'Test checkout · No real payment will be taken.':'Payment via Razorpay · Collect at the store.';
+    const form=$('deliveryForm'),pin=$('pin'),area=$('area'),deliveryNote=$('deliveryNote');
+   const showFee=()=>{deliveryNote.textContent=!area.value?'Select your district.':area.value==='Erode, Tamil Nadu'?'Free delivery · Erode district':'Courier delivery · Shipping is not included in this payment. Suguna will confirm the separate fee with you before dispatch.'};
+   let directory;
+   function lookup(){
+    area.replaceChildren(new Option('Select district',''));
+    const choices=directory?.pins[pin.value]||[];
+    for(const i of choices)area.add(new Option(directory.areas[i],directory.areas[i]));
+    if(choices.length===1)area.selectedIndex=1;
+    if(!choices.length)deliveryNote.textContent=pin.value.length===6?'PIN not found. Check all six digits.':'Enter a six-digit Indian PIN.';
+    else showFee()
+   }
+   pin.oninput=lookup;area.onchange=showFee;
+   if(!config.ready){note.textContent='Online payments are not enabled yet. No payment has been taken.';return}
+   try{directory=await (await fetch('pins.json')).json()}catch{note.textContent='PIN directory unavailable. Reopen checkout to retry.';return}
+   if(saved)for(const [k,v] of Object.entries(saved))if(form.elements.namedItem(k))form.elements.namedItem(k).value=v;
+   lookup();if(saved){area.value=saved.area;showFee();$('pickup').value=saved.phone}
+   form.onsubmit=e=>{e.preventDefault();button.click()};
+    note.textContent=config.test?'Test checkout · No real payment will be taken.':'Secure checkout via Razorpay.';
     button.disabled=false;
     button.onclick=async()=>{
+     if(!form.reportValidity())return;
+     const delivery=Object.fromEntries(new FormData(form));delete delivery[''];
+     for(const field of ['name','city','locality','street']){delivery[field]=delivery[field].trim();if(!/[\p{L}]/u.test(delivery[field])||delivery[field].length<(field==='street'?5:2)||/[<>]/.test(delivery[field])){note.textContent='Check your delivery details.';form.elements[field].focus();return}}
      const pickup=$('pickup');
+     saved={...delivery,phone:pickup.value};
      let digits=pickup.value.replace(/[ ()-]/g,'').replace(/^(?:[+]91|91|0)(?=[6-9][0-9]{9}$)/,'');
      if(!/^[6-9][0-9]{9}$/.test(digits)){note.textContent='Enter your 10-digit mobile number for pickup.';pickup.focus();return}
      const pickupPhone='+91'+digits;
@@ -187,24 +208,24 @@ const commerce=(()=>{
      try{
       if(!window.Razorpay)await loadScript('https://checkout.razorpay.com/v1/checkout.js');
       if(!button.isConnected)return;
-      const order=await api({action:'create',items,pickupPhone,expectedAmount:total*100});
+      const order=await api({action:'create',items,delivery,pickupPhone,expectedAmount:total*100});
       if(!button.isConnected)return;
       let verifying=false;
-      const gateway=new window.Razorpay({key:order.key,order_id:order.orderId,amount:order.amount,currency:'INR',name:'Suguna Home Appliances',description:'Erode store pickup',prefill:{email:customer.email,contact:pickupPhone},theme:{color:'#00685f'},
-       modal:{ondismiss:()=>{if(!verifying)review(items,fromCart)}},
+      const gateway=new window.Razorpay({key:order.key,order_id:order.orderId,amount:order.amount,currency:'INR',name:'Suguna Home Appliances',description:'Suguna home delivery',prefill:{email:customer.email,contact:pickupPhone},theme:{color:'#00685f'},
+       modal:{ondismiss:()=>{if(!verifying)review(items,fromCart,saved)}},
        handler:async result=>{
         verifying=true;show('payment','Checking payment','<p class="note">Confirming payment with the store…</p>');
         try{
          const confirmation=await api({action:'verify',razorpay_order_id:result.razorpay_order_id,razorpay_payment_id:result.razorpay_payment_id,razorpay_signature:result.razorpay_signature});
          if(!confirmation.paid)throw Error();
          if(fromCart){for(const [id,n] of Object.entries(items)){if(cart[id]>n)cart[id]-=n;else delete cart[id]}update();save()}
-         show('complete',confirmation.test?'Test payment confirmed':'Payment confirmed','<div class="empty">'+icon('check')+'<h3>'+money(total)+'</h3><p>'+(confirmation.test?'No real charge or pickup.':'Store pickup · Suguna, Erode')+'</p><button class="primary" id="done">View orders</button></div>');
+         show('complete',confirmation.test?'Test payment confirmed':'Payment confirmed','<div class="empty">'+icon('check')+'<h3>'+money(total)+'</h3><p>'+(confirmation.test?'No real charge or delivery.':'View your delivery status in My account.')+'</p><button class="primary" id="done">View orders</button></div>');
          $('done').onclick=account
         }catch{show('payment','Check your orders','<p>We could not confirm payment. Check your order status before paying again.</p><button id="history" class="wide primary">View orders</button>');$('history').onclick=account}
        }
       });
       panel.close();gateway.open()
-     }catch(err){if(!panel.open){review(items,fromCart);return}note.textContent=err.message;button.disabled=false}
+     }catch(err){if(!panel.open){review(items,fromCart,saved);return}note.textContent=err.message;button.disabled=false}
     }
    }catch(err){note.textContent=err.message}
  }
@@ -214,11 +235,12 @@ const commerce=(()=>{
    $('verifiedEmail').textContent=customer.email;
    $('logout').onclick=async()=>{await writes.catch(()=>{});await client.auth.signOut({scope:'local'});resetCustomer();panel.close()};
    const history=$('orders');
-   const {data,error}=await client.from('orders').select('amount,status,created_at,items,test_mode,razorpay_order_id').order('created_at',{ascending:false}).limit(20);
+   const {data,error}=await client.from('orders').select('amount,status,created_at,items,test_mode,razorpay_order_id,delivery,fulfillment,courier_fee').order('created_at',{ascending:false}).limit(20);
    history.textContent=error?'Could not load orders.':data.length?'':'No orders yet.';
    for(const row of data||[]){
     const line=document.createElement('p');line.className='orderRow';
     line.textContent=(row.test_mode?'Test · ':'')+new Date(row.created_at).toLocaleDateString('en-IN')+' · '+money(row.amount/100)+' · '+row.status+'\n'+row.items.map(i=>i.qty+' × '+(item(i.sku)?.name||i.sku)).join(', ')+'\n'+row.razorpay_order_id;
+    if(row.delivery){const d=row.delivery;line.textContent+='\n'+[d.name,d.street,d.locality,d.city,d.area,d.pin].join(', ')+'\n'+(d.method==='free'?'Free delivery':row.courier_fee==null?'Courier charge to be confirmed':'Courier due separately '+money(row.courier_fee/100))+' · '+row.fulfillment}
     history.append(line)
    }
  }

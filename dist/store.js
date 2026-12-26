@@ -70,7 +70,7 @@ function showProduct(p,n=1){
    <h3>${name}</h3>
    <div class="priceRow"><span class="price">${money(p.price)}</span><span>Sample price</span></div>
    <p class="description">${p.desc}</p>
-   <div class="fulfil">${icon('pin')}<div><strong>Store pickup</strong><span>Suguna Home Appliances, Erode</span></div></div>
+   <div class="fulfil">${icon('pin')}<div><strong>Home delivery</strong><span>Free in Erode district · Courier elsewhere</span></div></div>
    <div class="summary quantityRow"><strong>Quantity</strong>${quantity('new',amount)}</div>
    <div class="purchase"><button class="secondary" data-add="${p.id}">${icon('bag')} Add to cart</button><button class="primary" data-buy="${p.id}">Buy now <span id="sum">${money(p.price*amount)}</span></button></div>
    <details open><summary>Product details</summary><dl>${facts.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')}</dl></details>
@@ -180,4 +180,3 @@ function openView(){
 update();refresh();
 if(location.hash)openView();
 window.addEventListener('hashchange',openView);
-
