@@ -29,7 +29,7 @@ const commerce=(()=>{
    if(/rate|too many|seconds/i.test(message))return 'Please wait a minute before trying again.';
    if(/weak|password should/i.test(message))return 'Choose a stronger password with at least 8 characters.';
    if(/otp|expired|token/i.test(message))return 'That code is invalid or expired. Request a new code.';
-   if(/invalid.*credentials|invalid.*login|not confirmed/i.test(message))return 'Check your password. If this is your first visit, verify your email below.';
+   if(/invalid.*credentials|invalid.*login|not confirmed/i.test(message))return 'Check your password or choose Forgot password.';
    return 'Could not connect. Check your network and try again.'
  }
  async function activate(user){
@@ -52,21 +52,21 @@ const commerce=(()=>{
  }
  function login(next,product,qty=1,initial='start',address='',notice=''){
    const round=++authRound;
-   let email=address,retry=0;
+   let email=address,retry=0,recovering=false;
    const active=()=>round===authRound&&panel.open&&view==='login';
    const pending=product?'<div class="intent"><img alt="" src="'+product.src+'"><div><strong>'+product.name+'</strong><p>'+qty+' × '+money(product.price)+'</p></div></div>':'';
    function stage(name){
      clearInterval(timer);
      const otp=name==='otp',password=name==='password',start=name==='start';
-     const title=start?'Sign in':otp?'Check your email':'Set your password';
-     const note=start?'First visit? Enter your email and tap Continue. Already registered? Enter your password too.':otp?'Enter the code sent to your email. If you got a sign-in link instead, open it in this browser.':'Use your email and this password next time. No new code needed.';
-     const pass='<label>Password<input id="pass" type="password" autocomplete="'+(password?'new-password':'current-password')+'" '+(password?'required minlength="8"':'')+' maxlength="128" placeholder="'+(password?'At least 8 characters':'Returning customers')+'"></label>';
+     const returning=name==='returning';
+     const title=start?'Sign in':returning?'Welcome back':otp?'Check your email':'Set your password';
+     const note=start?'Enter your email to continue shopping.':returning?'Enter your password to sign in.':otp?'Enter the code from your email. If you received a link, open it in this browser.':'Use this password with your email on future visits.';
+     const pass='<label>Password<input id="pass" type="password" autocomplete="'+(password?'new-password':'current-password')+'" required '+(password?'minlength="8"':'')+' maxlength="128" placeholder="'+(password?'At least 8 characters':'Your password')+'"></label>';
      show('login',title,'<form id="signForm" class="signForm">'+pending+'<p>'+note+'</p>'+
-       (start?'<label>Email address<input type="email" id="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="you@example.com"></label>'+pass:
+       (start?'<label>Email address<input type="email" id="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="you@example.com"></label>':
        '<strong id="emailLabel" style="overflow-wrap:anywhere"></strong>'+(otp?'<label>Email code<input autocomplete="one-time-code" inputmode="numeric" id="otp" required pattern="[0-9]{6,10}" maxlength="10" placeholder="Code from your email"></label>':pass))+
-       '<div id="authMsg" class="feedback" role="status"></div><button class="primary wide" type="submit">'+(start?'Continue':otp?'Verify code':'Save & continue')+'</button>'+
-       (password?'':'<button class="secondary wide" type="button" id="sendEmail">'+(otp?'Resend email':'First visit or forgot password? Email me')+'</button>')+
-       (otp?'<button type="button" id="editEmail" class="wide">Change email</button>':'')+'</form>');
+       '<div id="authMsg" class="feedback" role="status"></div><button class="primary wide" type="submit">'+(start?'Continue':returning?'Sign in':otp?'Verify code':'Save & continue')+'</button>'+
+       (otp||returning?'<button class="secondary wide" type="button" id="sendEmail">'+(otp?'Resend email':'Forgot password?')+'</button><button type="button" id="editEmail" class="wide">Change email</button>':'')+'</form>');
      const form=$('signForm'),msg=$('authMsg'),sendButton=$('sendEmail');
      if(start)$('email').value=email;else $('emailLabel').textContent=email;
      msg.textContent=notice;notice='';
@@ -77,21 +77,35 @@ const commerce=(()=>{
        sendButton.textContent=t>0?'Resend in '+t+'s':'Resend email';
        if(t<=0||!sendButton.isConnected)clearInterval(timer)
      };
-     if(otp){timer=setInterval(cooldown,1000);cooldown();$('editEmail').onclick=()=>stage('start')}
+     if(otp){timer=setInterval(cooldown,1000);cooldown()}
+     if(otp||returning)$('editEmail').onclick=()=>stage('start');
      async function submit(send){
        if(form.dataset.busy)return;
        if(start){
          if(!form.reportValidity())return;
          email=$('email').value.trim().toLowerCase();
-         if(!$('pass').value)send=true
+         recovering=false
        }
        const value=$('pass')?.value,code=$('otp')?.value;
        form.dataset.busy='yes';for(const b of form.querySelectorAll('button'))b.disabled=true;
        msg.textContent=send?'Requesting verification email…':'Checking…';
        try{
          await connect();if(!active())return;
+         if(start){
+           const {data:step,error}=await client.rpc('suguna_signin_step',{address:email});
+           if(!active()||!form.isConnected)return;
+           if(error)throw error;
+           if(step==='password'){stage('returning');return}
+           if(step==='limited'){msg.textContent='Too many requests. Please wait a minute.';return}
+           if(step==='invalid'){msg.textContent='Enter a valid email address.';return}
+           if(step!=='verify')throw Error('Sign-in unavailable');
+           send=true;
+         }
          if(send){
-           const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:'https://suguna-erode.novelwalrus4.chatgpt.site/'}});
+           if(returning)recovering=true;
+           msg.textContent='Requesting verification email…';
+           const emailRedirectTo=location.protocol==='https:'?location.origin+'/':'https://suguna-erode.novelwalrus4.chatgpt.site/';
+           const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:!recovering,emailRedirectTo}});
            if(error)throw error;
            retry=Date.now()+60000;
            try{localStorage.setItem('suguna-intent',JSON.stringify({expires:Date.now()+3600000,product:product?.id,qty,goal:next.goal||'account'}))}catch{}

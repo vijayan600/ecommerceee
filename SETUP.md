@@ -2,14 +2,22 @@
 
 The public storefront lives in dist. The database schema and suguna-pay Edge Function have already been deployed to project wxvldyzpkyzuezlyvsrd. Never place a service-role key or a payment secret in dist.
 
+## Deployment
+
+Vercel deploys the committed `dist` folder from `main`. The root `vercel.json` overrides the old Vite preset. Run `node scripts/check-store.cjs` and `node scripts/test-login.cjs` locally. No package install is needed.
+
 ## Customer sign-in
+
+The store checks the email through `suguna_signin_step`. Verified customers with a password enter it without an email. A new customer or an incomplete setup needs verification before choosing a password. Forgot password sends verification only when explicitly selected. The distinct screens reveal which login method an address uses. The database limits checks to 12 per minute per source address and does not store searched emails in that limiter.
+
+The migration ending in `suguna_email_first_login.sql` is already active on the linked Supabase project. Apply the migrations in order on a new project. Add the exact production root URL, including the trailing slash, to [Supabase redirect URLs](https://supabase.com/dashboard/project/wxvldyzpkyzuezlyvsrd/auth/url-configuration) for same-browser email links. A numeric email code works without a redirect.
 
 Email, new users and email confirmation are enabled. The Supabase site URL points to the published store. Keep confirmation enabled. The default sender is restricted to Supabase team addresses. Customers need an activated sender.
 
 1. Have the owner verify their free Brevo account and sender address. Ensure transactional sending is active. Open [Brevo SMTP](https://app.brevo.com/settings/keys/smtp) and generate a dedicated SMTP key for Suguna.
 2. In [Supabase SMTP](https://supabase.com/dashboard/project/wxvldyzpkyzuezlyvsrd/auth/smtp) enable custom SMTP. Set sender name to Suguna Home Appliances and sender address to the verified address. Use host `smtp-relay.brevo.com`, port `587`, the SMTP login shown by Brevo as username and the SMTP key as password. Leave a 60-second minimum interval. Save. Keep credentials out of the storefront and source files.
 3. In [Email templates](https://supabase.com/dashboard/project/wxvldyzpkyzuezlyvsrd/auth/templates) apply [this template](supabase/templates/signin.html) to both Confirm sign up and Magic link or OTP. Use the subject “Your Suguna sign-in code”. Until this change, open verification links in the browser that requested them. Links return to the hosted site and require the original browser storage.
-4. Try a first visit with the password blank, verify the email, choose a password and confirm the selected quantity appears. Sign out and test email and password, then password recovery. Check provider quotas and Supabase rate limits ahead of launch. The pickup number entered at checkout is unverified and is never used as a login credential.
+4. Enter a new email, verify it, choose a password and confirm the selected quantity appears. Sign out and test email and password, then password recovery. Check provider quotas and Supabase rate limits ahead of launch. The pickup number entered at checkout is unverified and is never used as a login credential.
 
 ## Payment
 
