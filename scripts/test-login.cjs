@@ -37,5 +37,23 @@ async function submit(x){x.$('signForm').onsubmit({preventDefault(){}});await pa
  step='verify';x=make();x.shop.action(product,4,true);x.$('email').value=user.email;await submit(x);
  x=make('?code=valid');await pause();assert.equal(x.title,'Set your password');x.$('pass').value='test-only-2';await submit(x);assert.equal(x.view,'checkout');assert.match(x.html,/18600/);
  x=make('?code=bad');await pause();assert.match(x.$('authMsg').textContent,/expired/);
+ x=make('?signin=1&order=test-order');await pause();
+ assert.equal(x.view,'login');
+ let target,token;
+ x.location.replace=url=>target=url;
+ x.sessionStorage={setItem:(k,v)=>{assert.equal(k,'sugunaStaff');token=v}};
+ x.window.sugunaClient.functions.invoke=async(_, {body})=>{
+   if(body.password!=='fixture')return {error:{context:{json:async()=>({error:'Check admin credentials'})}}};
+   if(body.action==='admin-start')return {data:{sent:true}};
+   assert.equal(body.action,'admin-verify');assert.equal(body.code,'123456');
+   return {data:{token:'test-session'}}
+ };
+ x.$('email').value='Suguna@admin.com';await submit(x);
+ assert.equal(x.title,'Welcome back');assert.equal(x.$('sendEmail').hidden,true);
+ x.$('pass').value='wrong';await submit(x);assert.match(x.$('authMsg').textContent,/Check admin/);
+ x.$('pass').value='fixture';await submit(x);assert.equal(x.title,'Check your email');assert.equal(target,undefined);
+ x.$('otp').value='123456';await submit(x);
+ assert.equal(token,'test-session');assert.equal(target,'/admin.html?order=test-order');
+ console.log('PASS shared admin sign-in, wrong password, owner code and order link');
  console.log('PASS email code, invalid code, set password, saved cart, password login, checkout, same-browser link, quantity, expired link')
 })().catch(e=>{console.error(e);process.exit(1)})

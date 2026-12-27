@@ -52,15 +52,16 @@ const commerce=(()=>{
  }
  function login(next,product,qty=1,initial='start',address='',notice=''){
    const round=++authRound;
-   let email=address,retry=0,recovering=false;
+   let staffPassword='',email=address,retry=0,recovering=false;
    const active=()=>round===authRound&&panel.open&&view==='login';
    const pending=product?'<div class="intent"><img alt="" src="'+product.src+'"><div><strong>'+product.name+'</strong><p>'+qty+' × '+money(product.price)+'</p></div></div>':'';
    function stage(name){
      clearInterval(timer);
      const otp=name==='otp',password=name==='password',start=name==='start';
-     const returning=name==='returning';
+     const returning=name==='returning',staff=!start&&email==='suguna@admin.com';
+     if(start)staffPassword='';
      const title=start?'Sign in':returning?'Welcome back':otp?'Check your email':'Set your password';
-     const note=start?'Enter your email to continue shopping.':returning?'Enter your password to sign in.':otp?'Enter the code from your email. If you received a link, open it in this browser.':'Use this password with your email on future visits.';
+     const note=staff&&otp?'Enter the code sent to the store owner’s inbox.':start?'Enter your email to continue shopping.':returning?'Enter your password to sign in.':otp?'Enter the code from your email. If you received a link, open it in this browser.':'Use this password with your email on future visits.';
      const pass='<label>Password<input id="pass" type="password" autocomplete="'+(password?'new-password':'current-password')+'" required '+(password?'minlength="8"':'')+' maxlength="128" placeholder="'+(password?'At least 8 characters':'Your password')+'"></label>';
      show('login',title,'<form id="signForm" class="signForm">'+pending+'<p>'+note+'</p>'+
        (start?'<label>Email address<input type="email" id="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="you@example.com"></label>':
@@ -68,6 +69,7 @@ const commerce=(()=>{
        '<div id="authMsg" class="feedback" role="status"></div><button class="primary wide" type="submit">'+(start?'Continue':returning?'Sign in':otp?'Verify code':'Save & continue')+'</button>'+
        (otp||returning?'<button class="secondary wide" type="button" id="sendEmail">'+(otp?'Resend email':'Forgot password?')+'</button><button type="button" id="editEmail" class="wide">Change email</button>':'')+'</form>');
      const form=$('signForm'),msg=$('authMsg'),sendButton=$('sendEmail');
+     if(staff&&returning&&sendButton)sendButton.hidden=true;
      if(start)$('email').value=email;else $('emailLabel').textContent=email;
      msg.textContent=notice;notice='';
      const cooldown=()=>{
@@ -84,7 +86,7 @@ const commerce=(()=>{
        if(start){
          if(!form.reportValidity())return;
          email=$('email').value.trim().toLowerCase();
-         if(email==='suguna@admin.com'){location.href='/admin.html';return}
+         if(email==='suguna@admin.com'){stage('returning');return}
          recovering=false
        }
        const value=$('pass')?.value,code=$('otp')?.value;
@@ -92,6 +94,32 @@ const commerce=(()=>{
        msg.textContent=send?'Requesting verification email…':'Checking…';
        try{
          await connect();if(!active())return;
+         if(staff){
+           const verify=otp&&!send;
+           const {data,error}=await client.functions.invoke('suguna-pay',{body:{
+             action:verify?'admin-verify':'admin-start',email,password:otp?staffPassword:value,
+             ...(verify?{code:code.trim()}:{})
+           }});
+           if(!active()||!form.isConnected)return;
+           if(error){
+             let reason;
+             try{reason=(await error.context.json()).error}catch{}
+             msg.textContent=reason||'Sign-in failed. Please try again.';
+             return
+           }
+           if(verify&&data?.token){
+             staffPassword='';
+             sessionStorage.setItem('sugunaStaff',data.token);
+             location.replace('/admin.html'+(requestedOrder?'?order='+encodeURIComponent(requestedOrder):''));
+             return
+           }
+           if(!verify&&data?.sent){
+             if(!otp)staffPassword=value;
+             retry=Date.now()+60000;
+             stage('otp');return
+           }
+           throw Error('Sign-in unavailable')
+         }
          if(start){
            const {data:step,error}=await client.rpc('suguna_signin_step',{address:email});
            if(!active()||!form.isConnected)return;
@@ -246,7 +274,9 @@ const commerce=(()=>{
  }
  $('account').onclick=()=>requireLogin(account);
  const callback=new URLSearchParams(location.search);
- if(callback.get('code'))setTimeout(()=>completeLink(callback.get('code')),0);
+ const requestedOrder=callback.get('order');
+ if(callback.get('signin')==='1')setTimeout(()=>login(account),0);
+ else if(callback.get('code'))setTimeout(()=>completeLink(callback.get('code')),0);
  else if(localStorageAvailable())connect().catch(()=>{});
  return {action,save,cart:()=>requireLogin(cartView),account};
 })();

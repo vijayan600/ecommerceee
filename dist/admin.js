@@ -11,16 +11,15 @@ async function call(action,extra={}){
  if(error.context?.status===401)clear();throw Error(reason||'Request failed. Please try again.')}
  return response
 }
-function clear(){sessionStorage.removeItem('sugunaStaff');session=null;data=null;clearTimeout(expires);el('shell').hidden=true;el('login').hidden=false;el('login').reset();el('otpBox').hidden=true;el('code').required=false;el('enter').textContent='Continue';for(const k of ['stats','detail','list'])el(k).replaceChildren()}
-el('login').onsubmit=async e=>{
- e.preventDefault();const b=el('enter');b.disabled=true;el('error').textContent='';
- try{
- const first=el('otpBox').hidden;
- const r=await call(first?'start':'verify',{email:el('email').value.trim().toLowerCase(),password:el('password').value,code:el('code').value.trim()});
- if(first){el('otpBox').hidden=false;el('code').required=true;el('code').focus();b.textContent='Verify & open dashboard';return}
- session=r.token;sessionStorage.setItem('sugunaStaff',session);el('login').reset();await load()
- }catch(e){el('error').textContent=e.message}finally{b.disabled=false}
-};
+function signIn(){
+ location.replace('/?signin=1'+(selected?'&order='+encodeURIComponent(selected):''))
+}
+function clear(logout=false){
+ sessionStorage.removeItem('sugunaStaff');session=null;data=null;clearTimeout(expires);
+ el('shell').hidden=true;
+ for(const k of ['stats','detail','list'])el(k).replaceChildren();
+ if(logout)location.replace('/');else signIn()
+}
 async function load(){
  try{el('reload').disabled=true;const current=session,result=await call('data');if(!session||session!==current)return;
  data=result;el('login').hidden=true;el('shell').hidden=false;el('message').textContent='';
@@ -43,7 +42,7 @@ function render(){
  const summary=page==='Email activity'?[['Brevo credits remaining',credits??'Unavailable'],['Order alerts sent',orders.filter(o=>o.alert_state==='sent').length],['Alerts to review',paid.filter(o=>o.alert_state!=='sent').length]]:[['Paid sales · live',rupees(real.reduce((a,o)=>a+o.amount,0))],['Orders incl. test',orders.length],['Needs approval',approval.length],['Customers',accounts.length]];
  el('nav').innerHTML=sections.map(n=>'<button class="'+(n===page?'active':'')+'">'+n+'</button>').join('')+'<button>View store</button><button>Sign out</button>';
  el('nav').onclick=async e=>{if(e.target.tagName!=='BUTTON')return;const name=e.target.textContent;
- if(name==='Sign out'){try{await call('logout')}finally{clear();location.replace('/')}return}
+ if(name==='Sign out'){try{await call('logout')}finally{clear(true)}return}
  if(name==='View store'){location.href='/';return}go(name)};
  el('title').textContent=page;el('stats').innerHTML=summary.map(([k,v])=>'<div class="card"><small>'+esc(k)+'</small><b>'+esc(v)+'</b></div>').join('');
  const query=el('search').value.trim().toLowerCase(),filter=a=>a.filter(x=>JSON.stringify(x).toLowerCase().includes(query));
@@ -85,4 +84,4 @@ function render(){
  el('count').textContent=rows.length+' records';el('list').innerHTML=rows.length?table(cols,rows):'<p>No matching records.</p>';
  el('list').onclick=e=>{if(e.target.dataset.id)go('Orders',e.target.dataset.id)}
 }
-if(session)load();
+if(session)load();else signIn();
