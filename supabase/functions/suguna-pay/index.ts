@@ -69,7 +69,7 @@ async function staff(b){
  if(b.action==='admin-data'){
   async function all(table,sort){let rows=[];for(let i=0;;i+=500){const page=await db('rest/v1/'+table+'?order='+sort+'&limit=500&offset='+i);rows.push(...page);if(page.length<500)return rows}}
   const users=async()=>{let rows=[];for(let i=1;;i++){const p=await db('auth/v1/admin/users?page='+i+'&per_page=100');rows.push(...p.users.map(u=>({id:u.id,email:u.email,phone:u.phone,created_at:u.created_at,confirmed:u.email_confirmed_at,last:u.last_sign_in_at})));if(p.users.length<100)return rows}};
-  const [orders,accounts,carts,profiles,mail]=await Promise.all([all('orders','created_at.desc,id'),users(),all('carts','updated_at.desc,user_id'),all('profiles','id'),brevo('account').then(a=>({plans:(a.plan||[]).map(p=>({type:p.type,credits:p.credits,creditsType:p.creditsType})),active:a.relay?.enabled})).catch(e=>({error:e.message==='missing'?'BREVO_API_KEY missing':'Brevo unavailable'}))]);
+  const [orders,accounts,carts,profiles,mail]=await Promise.all([all('orders','created_at.desc,id'),users(),all('carts','updated_at.desc,user_id'),all('profiles','id'),brevo('account').then(a=>({plans:(a.plan||[]).map(p=>({type:p.type,credits:p.credits,creditsType:p.creditsType})),active:a.relay?.enabled})).catch(e=>({error:e.message==='missing'?'BREVO_API_KEY missing in Supabase Edge Function Secrets':e.message==='Brevo 401'?'Brevo rejected the API key':e.message==='Brevo 403'?'Brevo denied access. Check authorized IPs.':'Brevo unavailable'}))]);
   return reply({orders,accounts,carts,profiles,mail})
  }
  if(!/^[a-f0-9-]{36}$/.test(b.id))return fail('Invalid order');
@@ -107,7 +107,7 @@ async function checkout(request){
  if(header!==null&&!await signed(raw,header,wh))return fail('Invalid webhook',401);
  let input;try{input=JSON.parse(raw)}catch{return fail('Invalid JSON')}
  if(!input||typeof input!=='object')return fail('Invalid request');
- if(header===null&&typeof input.action==='string'&&input.action.startsWith('admin-'))return staff(input);
+ if(header===null&&typeof input.action==='string'&&input.action.startsWith('admin-'))return staff(input).catch(()=>fail('Could not load admin data. Refresh and try again.',502));
  if(input.action==='status'&&header===null)return reply({ready,test});
  if(!ready||!admin||!url)return fail('Payments are not enabled yet.',503);
  async function orders(query,method='GET',data){
