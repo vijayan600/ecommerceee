@@ -533,3 +533,10 @@ header .actions .marked:after{border-color:#082f37;background:var(--mint)}
 }
 @media(max-width:355px){#display3d #modelTool i{display:none}}
 .delivery select{width:100%;padding:13px;border:1px solid #bfd4cf;border-radius:10px;background:white;color:#133b38;font:inherit}.delivery #deliveryNote{margin:0;background:#e6f6f1;color:#0b5952;padding:12px;border-radius:12px;font-size:14px;line-height:1.45}.delivery input{min-width:0}.delivery label{display:grid;gap:6px}.orderRow{white-space:pre-line}
+.shop-chat{display:grid;place-items:center;color:#56ec99;width:42px;height:42px;border-radius:50%;flex:none}
+.shop-chat:hover,.shop-chat:focus-visible{background:#154f48;color:#95ffbd}
+.shop-chat:focus-visible{outline:2px solid currentColor}
+@media(max-width:1100px){header nav{position:static;transform:none;flex:none}}
+@media(max-width:760px){.shop-chat{width:clamp(30px,9.2vw,41px);height:44px}.shop-chat svg{width:22px}}
+@media(max-width:425px){header .brand>svg{display:none}header .actions button,header #cart,.shop-chat{width:clamp(30px,8.4vw,35px)}}
+@media(max-width:345px){header .brand>span{display:none}header .brand>svg{display:block;width:30px}}

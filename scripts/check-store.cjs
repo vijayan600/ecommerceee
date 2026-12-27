@@ -5,6 +5,11 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..', 'dist');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const html = read('index.html');
+const chat = new URL(html.match(/class="shop-chat" href="([^"]+)"/)?.[1]);
+if (chat.origin !== 'https://wa.me' || !/^\/91[6-9]\d{9}$/.test(chat.pathname) ||
+    !chat.searchParams.get('text')?.includes('Suguna')) {
+  throw Error('Check the shop WhatsApp number and enquiry message');
+}
 for (const [, file] of html.matchAll(/(?:src|href)="([^":?#]+\.(?:css|js|webp))"/g)) {
   const full = path.resolve(root, file);
   if (!full.startsWith(root + path.sep) || !fs.statSync(full).size) throw Error(file);
