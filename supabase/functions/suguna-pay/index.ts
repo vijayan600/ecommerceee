@@ -55,14 +55,8 @@ async function alertOrder(id){
 async function digest(s){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('')}
 async function staff(b){
  const sessions='rest/v1/suguna_staff_sessions';
- if(b.action==='admin-start'||b.action==='admin-verify'){
+ if(b.action==='admin-login'){
   if(b.email!=='suguna@admin.com'||typeof b.password!=='string'||!await db('rest/v1/rpc/suguna_staff_check','POST',{candidate:b.password}))return fail('Check admin credentials or wait five minutes.',403);
-  const start=b.action==='admin-start';
-  if(!start&&!/^\d{6,10}$/.test(b.code))return fail('Enter the email code.');
-  const res=await fetch(env('SUPABASE_URL')+'/auth/v1/'+(start?'otp':'verify'),{method:'POST',headers:{'Content-Type':'application/json',apikey:env('SUPABASE_ANON_KEY')},body:JSON.stringify(start?{email:owner,create_user:false}:{type:'email',email:owner,token:b.code})});
-  if(!res.ok)return fail(start?'Email could not be sent. Wait a minute and try again.':'Code expired or incorrect.',400);
-  if(start)return reply({sent:true});
-  const out=await res.json();if(out.user?.email!==owner||!out.user.email_confirmed_at)return fail('Access denied',403);
   const token=crypto.randomUUID()+crypto.randomUUID();
   await db(sessions+'?expires_at=lt.'+encodeURIComponent(new Date().toISOString()),'DELETE');
   await db(sessions,'POST',{token_hash:await digest(token),expires_at:new Date(Date.now()+3600000).toISOString()});

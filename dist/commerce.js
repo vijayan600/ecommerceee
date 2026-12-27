@@ -52,16 +52,15 @@ const commerce=(()=>{
  }
  function login(next,product,qty=1,initial='start',address='',notice=''){
    const round=++authRound;
-   let staffPassword='',email=address,retry=0,recovering=false;
+   let email=address,retry=0,recovering=false;
    const active=()=>round===authRound&&panel.open&&view==='login';
    const pending=product?'<div class="intent"><img alt="" src="'+product.src+'"><div><strong>'+product.name+'</strong><p>'+qty+' × '+money(product.price)+'</p></div></div>':'';
    function stage(name){
      clearInterval(timer);
      const otp=name==='otp',password=name==='password',start=name==='start';
      const returning=name==='returning',staff=!start&&email==='suguna@admin.com';
-     if(start)staffPassword='';
      const title=start?'Sign in':returning?'Welcome back':otp?'Check your email':'Set your password';
-     const note=staff&&otp?'Enter the code sent to the store owner’s inbox.':start?'Enter your email to continue shopping.':returning?'Enter your password to sign in.':otp?'Enter the code from your email. If you received a link, open it in this browser.':'Use this password with your email on future visits.';
+     const note=start?'Enter your email to continue shopping.':returning?'Enter your password to sign in.':otp?'Enter the code from your email. If you received a link, open it in this browser.':'Use this password with your email on future visits.';
      const pass='<label>Password<input id="pass" type="password" autocomplete="'+(password?'new-password':'current-password')+'" required '+(password?'minlength="8"':'')+' maxlength="128" placeholder="'+(password?'At least 8 characters':'Your password')+'"></label>';
      show('login',title,'<form id="signForm" class="signForm">'+pending+'<p>'+note+'</p>'+
        (start?'<label>Email address<input type="email" id="email" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="you@example.com"></label>':
@@ -95,10 +94,8 @@ const commerce=(()=>{
        try{
          await connect();if(!active())return;
          if(staff){
-           const verify=otp&&!send;
            const {data,error}=await client.functions.invoke('suguna-pay',{body:{
-             action:verify?'admin-verify':'admin-start',email,password:otp?staffPassword:value,
-             ...(verify?{code:code.trim()}:{})
+             action:'admin-login',email,password:value
            }});
            if(!active()||!form.isConnected)return;
            if(error){
@@ -107,16 +104,10 @@ const commerce=(()=>{
              msg.textContent=reason||'Sign-in failed. Please try again.';
              return
            }
-           if(verify&&data?.token){
-             staffPassword='';
+           if(data?.token){
              sessionStorage.setItem('sugunaStaff',data.token);
              location.replace('/admin.html'+(requestedOrder?'?order='+encodeURIComponent(requestedOrder):''));
              return
-           }
-           if(!verify&&data?.sent){
-             if(!otp)staffPassword=value;
-             retry=Date.now()+60000;
-             stage('otp');return
            }
            throw Error('Sign-in unavailable')
          }
